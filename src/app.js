@@ -72,7 +72,9 @@ app.patch("/user", async (req, res) => {
   let userId = req.body.userId;
   let data = req.body;
   try {
-    await User.findByIdAndUpdate({ _id: userId }, data);
+    await User.findByIdAndUpdate({ _id: userId }, data, {
+      runValidators: true,
+    });
     res.send("User updated successfully");
   } catch (error) {
     res.status(500).send("Something went wrong!");
