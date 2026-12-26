@@ -13,7 +13,7 @@ const userSchema = new mongoose.Schema(
       unqiue: true,
       trim: true,
     },
-    age: { type: Number, required: true, min: 18 },
+    age: { type: Number, min: 18 },
     password: { type: String, required: true },
     gender: {
       type: String,
