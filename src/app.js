@@ -1,36 +1,101 @@
-const express = require('express')
+const express = require("express");
+const connectDB = require("./config/database");
+const app = express();
+const User = require("./models/user");
 
-const app = express()
-const {adminAuth,userAuth} = require('./middlewares/auth')
-app.use('/admin',adminAuth)
+app.use(express.json());
 
+//save user in DB
 
+app.post("/user", async (req, res) => {
+  const user = new User(req.body);
+  try {
+    await user.save();
+    res.send("User saved in the db");
+  } catch (err) {
+    console.log(err);
+    res.status(500).send("Something went wrong!");
+  }
+});
 
-app.get('/user',userAuth,(req,res)=>{
-    res.send('Send user data')
-})
-app.post('/user/login',(req,res)=>{
-    res.send('User Logged in ')
-})
-app.get('/admin/getAllUser',(req,res)=>{
-    res.send('All User Data sent')
-})
+//GET BY ID
 
-app.get('/admin/deleteUser',(req,res)=>{
-    res.send('User Deleted Successfully')
-})
+app.get("/user/id", async (req, res) => {
+  let userId = req.body.userId;
+  console.log("userID", userId);
+  try {
+    let user = await User.findById(userId);
+    res.send(user);
+  } catch (error) {
+    res.status(500).send("Something went wrong!");
+  }
+});
 
-app.use('/test',(req,res)=>{
-    res.end('Test Page')
-})
+//GET by firstName
 
-app.use('/hello',(req,res)=>{
-    res.end('Hello Page')
-})
+app.get("/user", async (req, res) => {
+  try {
+    const userFirstName = req.body.firstName;
+    const user = await User.find({ firstName: userFirstName });
+    res.send(user);
+  } catch (error) {
+    res.status(500).send("Something went wrong!");
+  }
+});
 
+//GET all user Feed API
 
+app.get("/feed", async (req, res) => {
+  try {
+    const users = await User.find({});
+    res.send(users);
+  } catch (error) {
+    res.status(500).send("Something went wrong!");
+  }
+});
 
+// DELETE API
 
-app.listen('3000',()=>{
-    console.log('Server is running on port 3000...')
-})
+app.delete("/user", async (req, res) => {
+  let userId = req.body.userId;
+  console.log("userId", userId);
+  try {
+    const user = await User.findByIdAndDelete(userId);
+    res.send("User deleted successfully");
+  } catch (error) {
+    res.status(500).send("Something went wrong!");
+  }
+});
+
+//UPDATE by ID
+app.patch("/user", async (req, res) => {
+  let userId = req.body.userId;
+  let data = req.body;
+  try {
+    await User.findByIdAndUpdate({ _id: userId }, data);
+    res.send("User updated successfully");
+  } catch (error) {
+    res.status(500).send("Something went wrong!");
+  }
+});
+
+//UPDATE by EMAIL
+// app.patch('/user',async (req,res)=>{
+//   let userEmailId= req.body.emailId
+//   let data = req.body
+//   console.log("inside email",userEmailId,data)
+//   try {
+//     await User.findOneAndUpdate({emailId:userEmailId},data)
+//     res.send("User updated successfully");
+//   } catch (error) {
+//     res.status(500).send("Something went wrong!");
+//   }
+// })
+connectDB()
+  .then(() => {
+    console.log("DB connected successfully");
+    app.listen("3000", () => {
+      console.log("Server is running on port 3000...");
+    });
+  })
+  .catch((err) => console.log("DB cannot connected"));
