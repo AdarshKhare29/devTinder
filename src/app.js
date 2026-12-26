@@ -1,20 +1,84 @@
 const express = require("express");
 const connectDB = require("./config/database");
+const validator = require("validator");
+const bcrypt = require("bcrypt");
+const jwt = require("jsonwebtoken");
+const cookieParser = require("cookie-parser");
 const app = express();
 const User = require("./models/user");
+const { validateSignUpData } = require("./utils/validator");
 
 app.use(express.json());
+app.use(cookieParser());
 
-//save user in DB
+//SIGN UP API
 
-app.post("/user", async (req, res) => {
-  const user = new User(req.body);
+app.post("/signup", async (req, res) => {
   try {
+    validateSignUpData(req);
+    const { firstName, lastName, password, emailId } = req.body;
+    const passwordHash = await bcrypt.hash(password, 10);
+    const user = new User({
+      firstName,
+      lastName,
+      emailId,
+      password: passwordHash,
+    });
+
     await user.save();
     res.send("User saved in the db");
   } catch (err) {
     console.log(err);
-    res.status(500).send("Something went wrong!");
+    res.status(500).send("Something went wrong! " + err.message);
+  }
+});
+
+//LOGIN API
+
+app.post("/login", async (req, res) => {
+  try {
+    const { emailId, password } = req.body;
+    if (!validator.isEmail(emailId)) {
+      throw new Error("Invalid Email Id");
+    }
+    const user = await User.findOne({ emailId: emailId });
+    console.log("user======", user);
+    if (!user) {
+      throw new Error("Invalid credentials");
+    }
+    const isPasswordValid = await bcrypt.compare(password, user.password);
+    if (!isPasswordValid) {
+      throw new Error("Invalid credentials");
+    } else {
+      const token = await jwt.sign({ _id: user._id }, "DEV@TINDER");
+      res.cookie("token", token);
+      res.send("Login Successfull");
+    }
+  } catch (err) {
+    console.log(err);
+    res.status(500).send("Something went wrong! " + err.message);
+  }
+});
+
+//profile
+
+app.get("/profile", async (req, res) => {
+  try {
+    const { token } = req.cookies;
+    const decodedMessage = await jwt.verify(token, "DEV@TINDER");
+
+    const { _id } = decodedMessage;
+
+    const user = await User.findById(_id);
+
+    if (!user) {
+      throw new Error("No User found");
+    }
+
+    res.send(user);
+  } catch (err) {
+    console.log(err);
+    res.status(500).send("Something went wrong! " + err.message);
   }
 });
 
@@ -74,12 +138,12 @@ app.patch("/user/:userId", async (req, res) => {
   try {
     const ALLOWED_UPDATES = ["age", "about", "skills", "photoUrl", "gender"];
     const isUpdateAllowed = Object.keys(data).every((k) =>
-      ALLOWED_UPDATES.includes(k)
+      ALLOWED_UPDATES.includes(k),
     );
     if (!isUpdateAllowed) {
       throw new Error("Update not allowed");
     }
-    if(data?.about?.length>100){
+    if (data?.about?.length > 100) {
       throw new Error("About length max is 100");
     }
     if (data?.skills?.length > 10) {
