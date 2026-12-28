@@ -4,12 +4,14 @@ const cookieParser = require("cookie-parser");
 const app = express();
 const profileRouter = require("./routes/profile");
 const authRouter = require("./routes/auth");
+const connectionRequest = require("./routes/request")
 
 app.use(express.json());
 app.use(cookieParser());
 
 app.use("/", authRouter);
 app.use("/", profileRouter);
+app.use("/",connectionRequest)
 
 connectDB()
   .then(() => {
