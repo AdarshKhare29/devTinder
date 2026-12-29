@@ -15,8 +15,6 @@ requestRouter.post(
 
       const allowedStatus = ["interested", "ignored"];
 
-      
-
       if (!allowedStatus.includes(status)) {
         return res
           .status(400)
@@ -25,21 +23,19 @@ requestRouter.post(
 
       const toUser = await User.findById(toUserId);
 
-      if(!toUser){
-        return res
-          .status(400)
-          .json({ message: "User not found"});
+      if (!toUser) {
+        return res.status(400).json({ message: "User not found" });
       }
 
       const exitingRequest = await ConnectionRequest.findOne({
-        $or:[
-            {fromUserId,toUserId},
-            {fromUserId:toUserId,toUserId:fromUserId}
-        ]
-      })
+        $or: [
+          { fromUserId, toUserId },
+          { fromUserId: toUserId, toUserId: fromUserId },
+        ],
+      });
 
-      if(exitingRequest){
-         return res
+      if (exitingRequest) {
+        return res
           .status(400)
           .json({ message: "Request already sent " + status });
       }
@@ -54,6 +50,45 @@ requestRouter.post(
 
       res.json({
         message: `${req.user.firstName} ${status} ${status === "interested" ? "in" : ""} ${toUser.firstName}`,
+        data,
+      });
+    } catch (error) {
+      res.status(400).send("Error " + error.message);
+    }
+  },
+);
+
+requestRouter.post(
+  "/request/review/:status/:requestId",
+  userAuth,
+  async (req, res) => {
+    try {
+      let loggedInUser = req.user;
+      const { status, requestId } = req.params;
+
+      const allowedStatus = ["accepted", "rejected"];
+      if (!allowedStatus.includes(status)) {
+        return res.status(400).json({ message: "Status not allowed", status });
+      }
+
+      const connectionRequest = await ConnectionRequest.findOne({
+        _id: requestId,
+        toUserId: loggedInUser._id,
+        status: "interested",
+      });
+
+      if (!connectionRequest) {
+        return res
+          .status(403)
+          .json({ message: "Connection Request is not found" });
+      }
+
+      connectionRequest.status = status;
+
+      const data = await connectionRequest.save();
+
+      res.status(200).json({
+        message: "Connection Request " + status,
         data,
       });
     } catch (error) {
