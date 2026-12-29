@@ -1,6 +1,7 @@
 const express = require("express");
 const { userAuth } = require("../middlewares/auth");
 const ConnectionRequest = require("../models/connectionRequest");
+const User = require("../models/user");
 const userRouter = express.Router();
 
 const USER_SAFE_DATA = "firstName lastName age gender skills about";
@@ -52,5 +53,41 @@ userRouter.get("/user/connections", userAuth, async (req, res) => {
     res.status(400).status("Error " + error.message);
   }
 });
+
+userRouter.get('/feed', userAuth, async(req,res)=>{
+    try {
+        let loggedInUser = req.user
+
+        let userConnectionRequest = await ConnectionRequest.find({
+            $or : [
+                {fromUserId:loggedInUser._id},
+                {toUserId:loggedInUser._id}
+            ]
+        }).select('fromUserId toUserId')
+
+        let hideUsersFromFeed = new Set()
+        userConnectionRequest.forEach((req)=>{
+            hideUsersFromFeed.add(req.fromUserId.toString())
+            hideUsersFromFeed.add(req.toUserId.toString())
+        })
+        // console.log(hideUsersFromFeed)
+
+        let users = await User.find({
+            $and:[
+                {_id :  {$nin : Array.from(hideUsersFromFeed)}},
+                {_id : {$ne : loggedInUser._id}}
+            ]
+        }).select(USER_SAFE_DATA)
+
+        console.log(hideUsersFromFeed)
+
+        res.json({
+            message:'Feed data loaded successfully!',
+            data:users
+        })
+    } catch (error) {
+        res.status(400).json({message : error.message})
+    }
+})
 
 module.exports = userRouter;
