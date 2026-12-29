@@ -54,40 +54,42 @@ userRouter.get("/user/connections", userAuth, async (req, res) => {
   }
 });
 
-userRouter.get('/feed', userAuth, async(req,res)=>{
-    try {
-        let loggedInUser = req.user
+userRouter.get("/feed", userAuth, async (req, res) => {
+  try {
+    let loggedInUser = req.user;
 
-        let userConnectionRequest = await ConnectionRequest.find({
-            $or : [
-                {fromUserId:loggedInUser._id},
-                {toUserId:loggedInUser._id}
-            ]
-        }).select('fromUserId toUserId')
+    const page = parseInt(req.query.page) || 1;
+    let limit = parseInt(req.query.limit) || 10;
+    limit = limit > 50 ? 50 : limit;
+    let skip = (page - 1) * limit;
 
-        let hideUsersFromFeed = new Set()
-        userConnectionRequest.forEach((req)=>{
-            hideUsersFromFeed.add(req.fromUserId.toString())
-            hideUsersFromFeed.add(req.toUserId.toString())
-        })
-        // console.log(hideUsersFromFeed)
+    let userConnectionRequest = await ConnectionRequest.find({
+      $or: [{ fromUserId: loggedInUser._id }, { toUserId: loggedInUser._id }],
+    }).select("fromUserId toUserId");
 
-        let users = await User.find({
-            $and:[
-                {_id :  {$nin : Array.from(hideUsersFromFeed)}},
-                {_id : {$ne : loggedInUser._id}}
-            ]
-        }).select(USER_SAFE_DATA)
+    let hideUsersFromFeed = new Set();
+    userConnectionRequest.forEach((req) => {
+      hideUsersFromFeed.add(req.fromUserId.toString());
+      hideUsersFromFeed.add(req.toUserId.toString());
+    });
 
-        console.log(hideUsersFromFeed)
+    let users = await User.find({
+      $and: [
+        { _id: { $nin: Array.from(hideUsersFromFeed) } },
+        { _id: { $ne: loggedInUser._id } },
+      ],
+    })
+      .select(USER_SAFE_DATA)
+      .skip(skip)
+      .limit(limit);
 
-        res.json({
-            message:'Feed data loaded successfully!',
-            data:users
-        })
-    } catch (error) {
-        res.status(400).json({message : error.message})
-    }
-})
+    res.json({
+      message: "Feed data loaded successfully!",
+      data: users,
+    });
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+});
 
 module.exports = userRouter;
