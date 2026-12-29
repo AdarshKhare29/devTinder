@@ -35,7 +35,7 @@ userRouter.get("/user/connections", userAuth, async (req, res) => {
       ],
     })
       .populate("fromUserId", USER_SAFE_DATA)
-      .populate("toUserId", USER_SAFE_DATA);
+      .populate("toUserId", USER_SAFE_DATA); //populate both because we want to check for both ends
 
     const data = allConnections.map((row) => {
       if (row.fromUserId._id.toString() === loggedInUser._id.toString()) {
