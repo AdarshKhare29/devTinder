@@ -8,11 +8,10 @@ const { validateEditProfileData } = require("../utils/validator");
 profileRouter.get("/profile/view", userAuth, async (req, res) => {
   try {
     const user = req.user;
-
     res.send(user);
   } catch (err) {
     console.log(err);
-    res.status(500).send("Something went wrong! " + err.message);
+    res.status(401).send("Something went wrong! " + err.message);
   }
 });
 

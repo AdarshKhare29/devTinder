@@ -53,7 +53,7 @@ authRouter.post("/login", async (req, res) => {
     }
   } catch (err) {
     console.log(err);
-    res.status(500).send("Something went wrong! " + err.message);
+    res.status(500).send("Error! " + err.message);
   }
 });
 

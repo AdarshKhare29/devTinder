@@ -28,7 +28,7 @@ const userAuth = async (req, res, next) => {
     next();
   } catch (err) {
     console.log(err);
-    res.status(500).send("Something went wrong! " + err.message);
+    res.status(401).send("Error! " + err.message);
   }
 };
 module.exports = { adminAuth, userAuth };
